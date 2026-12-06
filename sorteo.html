@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorteo de Participación</title>
+    <meta name="description" content="Aplicación de sorteo de participación para el aula con probabilidades ponderadas">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --bg-glass: rgba(255, 255, 255, 0.04);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-1: #6366f1;
+            --accent-2: #8b5cf6;
+            --accent-3: #a78bfa;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --gold: #fbbf24;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        .bg-pattern {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-pattern::before {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, transparent 70%);
+            top: -200px;
+            right: -100px;
+            animation: floatBlob 20s ease-in-out infinite;
+        }
+
+        .bg-pattern::after {
+            content: '';
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
+            bottom: -150px;
+            left: -100px;
+            animation: floatBlob 25s ease-in-out infinite reverse;
+        }
+
+        @keyframes floatBlob {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(50px, -30px) scale(1.1); }
+            66% { transform: translate(-30px, 20px) scale(0.95); }
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        /* Header */
+        .app-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .app-header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #c7d2fe, #6366f1, #a78bfa, #c084fc);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 6s ease infinite;
+            letter-spacing: -0.02em;
+        }
+
+        .app-header p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-top: 0.5rem;
+            font-weight: 300;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        /* Stats bar */
+        .stats-bar {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .stat-chip {
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 100px;
+            padding: 0.5rem 1.2rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .stat-chip .stat-value {
+            font-weight: 700;
+            color: var(--accent-3);
+        }
+
+        /* Main layout */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Student list */
+        .student-list-panel {
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 1.5rem;
+            backdrop-filter: blur(16px);
+        }
+
+        .panel-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .panel-title .icon {
+            font-size: 1.2rem;
+        }
+
+        .student-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        .student-grid::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .student-grid::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .student-grid::-webkit-scrollbar-thumb {
+            background: var(--border-glass);
+            border-radius: 10px;
+        }
+
+        .student-card {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.7rem 1rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+            border-radius: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: default;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .student-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-glass);
+            transform: translateX(4px);
+        }
+
+        .student-card.selected {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .student-card.winner-highlight {
+            animation: winnerPulse 0.6s ease;
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.5);
+        }
+
+        @keyframes winnerPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        .student-number {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--accent-3);
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .student-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            color: white;
+        }
+
+        .student-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .student-name {
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .student-probability {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+
+        .participation-badges {
+            display: flex;
+            gap: 3px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .participation-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-2);
+            opacity: 0.8;
+            animation: dotAppear 0.3s ease;
+        }
+
+        @keyframes dotAppear {
+            from { transform: scale(0); opacity: 0; }
+            to { transform: scale(1); opacity: 0.8; }
+        }
+
+        .participation-count {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--accent-3);
+            background: rgba(99, 102, 241, 0.15);
+            padding: 2px 8px;
+            border-radius: 6px;
+            flex-shrink: 0;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        /* Sorteo panel */
+        .sorteo-panel {
+            position: sticky;
+            top: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Roulette display */
+        .roulette-container {
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(16px);
+            text-align: center;
+        }
+
+        .roulette-display {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            margin: 1rem auto;
+            position: relative;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
+            border: 2px solid rgba(99, 102, 241, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .roulette-display.spinning {
+            border-color: var(--accent-1);
+            box-shadow: 0 0 40px var(--accent-glow), 0 0 80px rgba(99, 102, 241, 0.15);
+        }
+
+        .roulette-display.winner {
+            border-color: var(--gold);
+            box-shadow: 0 0 40px rgba(251, 191, 36, 0.3), 0 0 80px rgba(251, 191, 36, 0.15);
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(245, 158, 11, 0.1));
+        }
+
+        .roulette-ring {
+            position: absolute;
+            inset: -2px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            opacity: 0;
+        }
+
+        .spinning .roulette-ring {
+            border-top-color: var(--accent-1);
+            border-right-color: var(--accent-2);
+            opacity: 1;
+            animation: spinRing 0.8s linear infinite;
+        }
+
+        @keyframes spinRing {
+            to { transform: rotate(360deg); }
+        }
+
+        .roulette-name-scroll {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: 0 1rem;
+            text-align: center;
+            line-height: 1.3;
+            max-width: 170px;
+            word-wrap: break-word;
+        }
+
+        .roulette-idle-text {
+            font-size: 2.5rem;
+            opacity: 0.3;
+        }
+
+        .roulette-sublabel {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.3rem;
+        }
+
+        .winner-name-display {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold), #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: winnerReveal 0.5s ease;
+        }
+
+        @keyframes winnerReveal {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Sorteo button */
+        .sorteo-btn {
+            width: 100%;
+            padding: 1rem 2rem;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 0.02em;
+        }
+
+        .sorteo-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .sorteo-btn:hover::before {
+            opacity: 1;
+        }
+
+        .sorteo-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--accent-glow);
+        }
+
+        .sorteo-btn:active {
+            transform: translateY(0);
+        }
+
+        .sorteo-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .sorteo-btn .btn-icon {
+            margin-right: 0.5rem;
+        }
+
+        /* History panel */
+        .history-panel {
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 1.5rem;
+            backdrop-filter: blur(16px);
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: var(--border-glass);
+            border-radius: 10px;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            padding: 0.5rem 0.7rem;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .history-round {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--accent-3);
+            background: rgba(99, 102, 241, 0.15);
+            padding: 2px 8px;
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        .history-name {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            flex: 1;
+        }
+
+        .history-time {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .history-empty {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            padding: 1.5rem 0;
+        }
+
+        /* Reset button */
+        .reset-btn {
+            width: 100%;
+            padding: 0.7rem;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .reset-btn:hover {
+            color: var(--danger);
+            border-color: rgba(239, 68, 68, 0.3);
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        /* Confetti canvas */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            z-index: 200;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(16px);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .app-header h1 {
+                font-size: 1.8rem;
+            }
+            .main-layout {
+                gap: 1.5rem;
+            }
+            .roulette-display {
+                width: 160px;
+                height: 160px;
+            }
+        }
+
+        /* Student avatar colors */
+        .avatar-0 { background: linear-gradient(135deg, #6366f1, #818cf8); }
+        .avatar-1 { background: linear-gradient(135deg, #8b5cf6, #a78bfa); }
+        .avatar-2 { background: linear-gradient(135deg, #ec4899, #f472b6); }
+        .avatar-3 { background: linear-gradient(135deg, #14b8a6, #2dd4bf); }
+        .avatar-4 { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+        .avatar-5 { background: linear-gradient(135deg, #ef4444, #f87171); }
+        .avatar-6 { background: linear-gradient(135deg, #06b6d4, #22d3ee); }
+        .avatar-7 { background: linear-gradient(135deg, #84cc16, #a3e635); }
+
+        /* Week controls */
+        .week-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .week-btn {
+            flex: 1;
+            padding: 0.55rem;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .week-btn:hover {
+            color: var(--text-primary);
+            border-color: rgba(99, 102, 241, 0.3);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .week-btn.danger:hover {
+            color: var(--danger);
+            border-color: rgba(239, 68, 68, 0.3);
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        /* Today marker */
+        .today-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .today-badge.yes {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+
+        .today-badge.no {
+            background: rgba(100, 116, 139, 0.15);
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-pattern"></div>
+    <canvas id="confetti-canvas"></canvas>
+
+    <div class="app-container">
+        <header class="app-header">
+            <h1>🎲 Sorteo de Participación</h1>
+            <p>Sistema de selección aleatoria ponderada para el aula</p>
+        </header>
+
+        <div class="stats-bar" id="stats-bar">
+            <!-- Stats filled by JS -->
+        </div>
+
+        <div class="main-layout">
+            <div class="student-list-panel">
+                <div class="panel-title">
+                    <span class="icon">👥</span>
+                    Lista de Estudiantes
+                </div>
+                <div class="student-grid" id="student-grid">
+                    <!-- Filled by JS -->
+                </div>
+            </div>
+
+            <div class="sorteo-panel">
+                <div class="roulette-container">
+                    <div class="panel-title" style="justify-content: center;">
+                        <span class="icon">🎯</span>
+                        Sorteo
+                    </div>
+                    <div class="roulette-display" id="roulette-display">
+                        <div class="roulette-ring"></div>
+                        <div class="roulette-idle-text" id="roulette-content">🎲</div>
+                        <div class="roulette-sublabel" id="roulette-sublabel">Presiona el botón</div>
+                    </div>
+                    <button class="sorteo-btn" id="sorteo-btn" onclick="startSorteo()">
+                        <span class="btn-icon">🎲</span>
+                        ¡Realizar Sorteo!
+                    </button>
+                </div>
+
+                <div class="history-panel">
+                    <div class="panel-title">
+                        <span class="icon">📋</span>
+                        Historial de Hoy
+                    </div>
+                    <div class="history-list" id="history-list">
+                        <div class="history-empty">Aún no hay sorteos</div>
+                    </div>
+                </div>
+
+                <div class="week-controls">
+                    <button class="week-btn" onclick="exportData()">📥 Exportar</button>
+                    <button class="week-btn" onclick="newDay()">🌅 Nuevo Día</button>
+                    <button class="week-btn danger" onclick="resetAll()">🔄 Reiniciar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ── Data ──
+        const initialStudents = [
+            { apellidos: "Aranda Rojas", nombres: "Alice Dahiana" },
+            { apellidos: "Bravo Briceño", nombres: "Marjorie Camila" },
+            { apellidos: "Buendia Rojas", nombres: "Alexis" },
+            { apellidos: "Huaillas Huanca", nombres: "Caleb" },
+            { apellidos: "Huamani Chavez", nombres: "Fernanda Mayleth" },
+            { apellidos: "Ipanaque Rodriguez", nombres: "Jordan Steven" },
+            { apellidos: "Justiniano Ramirez", nombres: "Itzayana Kaori" },
+            { apellidos: "Laime Cachuan", nombres: "Valentino" },
+            { apellidos: "Llavilla Quispe", nombres: "Adrian Del Piero" },
+            { apellidos: "Mamani Mamani", nombres: "Aylen Alison" },
+            { apellidos: "Mandujano Galindo", nombres: "Valentina" },
+            { apellidos: "Quispe Quispe", nombres: "Cristel Tatiana" },
+            { apellidos: "Saldaña Benavides", nombres: "Fabio Renato" },
+            { apellidos: "Serrano Fernandez", nombres: "Andrea Angela" },
+            { apellidos: "Torres Diaz", nombres: "Flor Sharlene Valentina" },
+            { apellidos: "Tuncar Aldaba", nombres: "Eileen Stesha" },
+            { apellidos: "Zalasar Tomas", nombres: "Stefano" }
+        ];
+
+        let students = [];
+        let history = [];
+        let isSpinning = false;
+
+        // ── Persistence ──
+        function saveState() {
+            localStorage.setItem('sorteo_students', JSON.stringify(students));
+            localStorage.setItem('sorteo_history', JSON.stringify(history));
+        }
+
+        function loadState() {
+            const savedStudents = localStorage.getItem('sorteo_students');
+            const savedHistory = localStorage.getItem('sorteo_history');
+            if (savedStudents) {
+                students = JSON.parse(savedStudents);
+                // Ensure all initial students are present (in case list was updated)
+                initialStudents.forEach((init, i) => {
+                    if (!students[i]) {
+                        students.push({ ...init, todayParticipated: false });
+                    }
+                });
+            } else {
+                students = initialStudents.map(s => ({
+                    ...s,
+                    todayParticipated: false
+                }));
+            }
+            if (savedHistory) {
+                history = JSON.parse(savedHistory);
+            }
+        }
+
+        // ── Selection Logic ──
+        // Each student can only participate once. Already-selected students are excluded.
+        function getAvailable() {
+            return students
+                .map((s, i) => ({ student: s, index: i }))
+                .filter(item => !item.student.todayParticipated);
+        }
+
+        function allSelected() {
+            return students.every(s => s.todayParticipated);
+        }
+
+        function randomSelect() {
+            const available = getAvailable();
+            if (available.length === 0) return -1;
+            const pick = Math.floor(Math.random() * available.length);
+            return available[pick].index;
+        }
+
+        // ── Rendering ──
+        function getInitials(s) {
+            return (s.nombres[0] + s.apellidos[0]).toUpperCase();
+        }
+
+        function renderStudents() {
+            const grid = document.getElementById('student-grid');
+            const available = getAvailable();
+
+            grid.innerHTML = students.map((s, i) => {
+                const avatarClass = `avatar-${i % 8}`;
+                const selectedClass = s.todayParticipated ? 'selected' : '';
+                const statusLabel = s.todayParticipated
+                    ? '<span class="today-badge yes">YA PARTICIPÓ ✓</span>'
+                    : '<span class="today-badge no">DISPONIBLE</span>';
+
+                return `
+                    <div class="student-card ${selectedClass}" id="student-${i}">
+                        <div class="student-number">${i + 1}</div>
+                        <div class="student-avatar ${avatarClass}">${getInitials(s)}</div>
+                        <div class="student-info">
+                            <div class="student-name">${s.apellidos}, ${s.nombres}</div>
+                        </div>
+                        ${statusLabel}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderStats() {
+            const bar = document.getElementById('stats-bar');
+            const participated = students.filter(s => s.todayParticipated).length;
+            const remaining = students.length - participated;
+
+            bar.innerHTML = `
+                <div class="stat-chip">👥 Total: <span class="stat-value">${students.length}</span></div>
+                <div class="stat-chip">✅ Participaron: <span class="stat-value">${participated}</span></div>
+                <div class="stat-chip">🆕 Disponibles: <span class="stat-value">${remaining}</span></div>
+            `;
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            if (history.length === 0) {
+                list.innerHTML = '<div class="history-empty">Aún no hay sorteos</div>';
+                return;
+            }
+            list.innerHTML = [...history].reverse().map((h, i) => `
+                <div class="history-item">
+                    <span class="history-round">#${history.length - i}</span>
+                    <span class="history-name">${h.name}</span>
+                    <span class="history-time">${h.time}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderAll() {
+            renderStudents();
+            renderStats();
+            renderHistory();
+        }
+
+        // ── Sorteo Animation ──
+        function startSorteo() {
+            if (isSpinning) return;
+            if (allSelected()) {
+                showToast('🎉 ¡Todos los estudiantes ya participaron!');
+                return;
+            }
+            isSpinning = true;
+
+            const btn = document.getElementById('sorteo-btn');
+            const display = document.getElementById('roulette-display');
+            const content = document.getElementById('roulette-content');
+            const sublabel = document.getElementById('roulette-sublabel');
+
+            btn.disabled = true;
+            display.classList.add('spinning');
+            display.classList.remove('winner');
+            content.classList.remove('winner-name-display');
+            content.className = 'roulette-name-scroll';
+            sublabel.textContent = 'Seleccionando...';
+
+            // Determine winner beforehand (only from available students)
+            const winnerIndex = randomSelect();
+
+            // Only show available students during spin animation
+            const available = getAvailable();
+
+            // Spinning animation: show random names fast, then slow down
+            let spinCount = 0;
+            const totalSpins = 30 + Math.floor(Math.random() * 15);
+            let currentDelay = 50;
+
+            function spin() {
+                if (spinCount < totalSpins) {
+                    // Show random name from AVAILABLE students only
+                    const randPick = available[Math.floor(Math.random() * available.length)];
+                    const s = randPick.student;
+                    content.textContent = `${s.nombres} ${s.apellidos}`;
+
+                    spinCount++;
+                    // Slow down gradually
+                    if (spinCount > totalSpins * 0.6) {
+                        currentDelay += 15;
+                    }
+                    if (spinCount > totalSpins * 0.85) {
+                        currentDelay += 30;
+                    }
+
+                    setTimeout(spin, currentDelay);
+                } else {
+                    // Final: show winner
+                    revealWinner(winnerIndex);
+                }
+            }
+
+            spin();
+        }
+
+        function revealWinner(index) {
+            const s = students[index];
+            const display = document.getElementById('roulette-display');
+            const content = document.getElementById('roulette-content');
+            const sublabel = document.getElementById('roulette-sublabel');
+            const btn = document.getElementById('sorteo-btn');
+
+            display.classList.remove('spinning');
+            display.classList.add('winner');
+            content.className = 'winner-name-display';
+            content.textContent = `${s.nombres} ${s.apellidos}`;
+            sublabel.textContent = '🎉 ¡Seleccionado!';
+
+            // Update student data — mark as participated (one chance only)
+            s.todayParticipated = true;
+
+            // Add to history
+            const now = new Date();
+            const time = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+            history.push({ name: `${s.nombres} ${s.apellidos}`, time });
+
+            saveState();
+            renderAll();
+
+            // Highlight the student card
+            const card = document.getElementById(`student-${index}`);
+            if (card) {
+                card.classList.add('winner-highlight');
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => card.classList.remove('winner-highlight'), 2000);
+            }
+
+            // Confetti!
+            launchConfetti();
+
+            // Re-enable button (unless all students have been picked)
+            setTimeout(() => {
+                isSpinning = false;
+                if (allSelected()) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="btn-icon">✅</span> Todos participaron';
+                    showToast('🎉 ¡Todos los estudiantes ya participaron!');
+                } else {
+                    btn.disabled = false;
+                }
+            }, 1500);
+        }
+
+        // ── Confetti ──
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const confettiPieces = [];
+            const colors = ['#6366f1', '#8b5cf6', '#fbbf24', '#f59e0b', '#ec4899', '#10b981', '#22d3ee', '#f87171'];
+
+            for (let i = 0; i < 80; i++) {
+                confettiPieces.push({
+                    x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+                    y: canvas.height / 2 - 50,
+                    vx: (Math.random() - 0.5) * 15,
+                    vy: -Math.random() * 18 - 5,
+                    w: Math.random() * 10 + 5,
+                    h: Math.random() * 6 + 3,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 12,
+                    gravity: 0.4 + Math.random() * 0.2,
+                    opacity: 1
+                });
+            }
+
+            let frame = 0;
+            const maxFrames = 120;
+
+            function animate() {
+                frame++;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                confettiPieces.forEach(p => {
+                    p.x += p.vx;
+                    p.vy += p.gravity;
+                    p.y += p.vy;
+                    p.rotation += p.rotSpeed;
+                    p.vx *= 0.99;
+
+                    if (frame > maxFrames * 0.7) {
+                        p.opacity -= 0.03;
+                    }
+
+                    if (p.opacity <= 0) return;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.globalAlpha = Math.max(0, p.opacity);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+
+                if (frame < maxFrames) {
+                    requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+
+            animate();
+        }
+
+        // ── Actions ──
+        function newDay() {
+            students.forEach(s => s.todayParticipated = false);
+            history = [];
+            saveState();
+            renderAll();
+
+            // Reset roulette display and button
+            const display = document.getElementById('roulette-display');
+            const content = document.getElementById('roulette-content');
+            const sublabel = document.getElementById('roulette-sublabel');
+            const btn = document.getElementById('sorteo-btn');
+            display.classList.remove('winner');
+            content.className = 'roulette-idle-text';
+            content.textContent = '🎲';
+            sublabel.textContent = 'Presiona el botón';
+            btn.disabled = false;
+            btn.innerHTML = '<span class="btn-icon">🎲</span> ¡Realizar Sorteo!';
+
+            showToast('🌅 Nuevo sorteo iniciado. Todos los estudiantes disponibles.');
+        }
+
+        function resetAll() {
+            if (!confirm('¿Estás seguro? Se borrarán todas las participaciones y el historial.')) return;
+
+            students = initialStudents.map(s => ({
+                ...s,
+                todayParticipated: false
+            }));
+            history = [];
+            saveState();
+            renderAll();
+
+            const display = document.getElementById('roulette-display');
+            const content = document.getElementById('roulette-content');
+            const sublabel = document.getElementById('roulette-sublabel');
+            const btn = document.getElementById('sorteo-btn');
+            display.classList.remove('winner');
+            content.className = 'roulette-idle-text';
+            content.textContent = '🎲';
+            sublabel.textContent = 'Presiona el botón';
+            btn.disabled = false;
+            btn.innerHTML = '<span class="btn-icon">🎲</span> ¡Realizar Sorteo!';
+
+            showToast('🔄 Todo reiniciado. Todos disponibles.');
+        }
+
+        function exportData() {
+            let csv = 'Nro,Apellidos,Nombres,Participó\n';
+            students.forEach((s, i) => {
+                csv += `${i + 1},${s.apellidos},${s.nombres},${s.todayParticipated ? 'Sí' : 'No'}\n`;
+            });
+
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sorteo_participacion_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showToast('📥 Datos exportados correctamente.');
+        }
+
+        // ── Toast ──
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // ── Init ──
+        loadState();
+        renderAll();
+
+        // Handle window resize for confetti
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('confetti-canvas');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>

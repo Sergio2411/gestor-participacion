@@ -1,0 +1,14 @@
+{
+  "endpoints": [
+    {
+      "id": "1",
+      "name": "Endpoint 1",
+      "url": "https://script.google.com/macros/s/AKfycbzr6NzyC2A6wRxYx_F7CD75cPL5av4fgzOMgEGCM0uwVqBHiouI7wrA2B67tsez9QYN/exec"
+    },
+    {
+      "id": "2",
+      "name": "Endpoint 2",
+      "url": "https://script.google.com/macros/s/AKfycby3K2nhULVuUNmsb3Y53uBxMnwl2P2mPGfyo5f7JTgfI_1SzJ0hdd6I6BTPqA5OYIIrtg/exec"
+    }
+  ]
+}

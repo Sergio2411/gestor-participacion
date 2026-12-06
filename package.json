@@ -1,0 +1,66 @@
+{
+  "name": "participacion-app",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Aplicacion de escritorio para control de participacion estudiantil",
+  "author": {
+    "name": "Sergio",
+    "email": "sergio@example.com"
+  },
+  "homepage": "https://github.com/sergio/participacion-app",
+  "type": "module",
+  "main": "electron-main.js",
+  "scripts": {
+    "dev": "concurrently \"vite\" \"node server/index.js\"",
+    "build": "vite build",
+    "dist": "npx esbuild server/index.js --bundle --platform=node --format=cjs --outfile=dist-server/index.cjs && vite build && cross-env ELECTRON_BUILDER_MAX_CORES=1 electron-builder",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "build": {
+    "appId": "com.gestor.participacion",
+    "productName": "Gestor de Participación",
+    "compression": "store",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-server/**/*",
+      "electron-main.js",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    },
+    "win": {
+      "target": "nsis"
+    }
+  },
+  "dependencies": {
+    "firebase": "^12.16.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.3",
+    "concurrently": "^10.0.3",
+    "cors": "^2.8.6",
+    "cross-env": "^10.1.0",
+    "electron": "^43.0.0",
+    "electron-builder": "^26.15.3",
+    "esbuild": "^0.28.1",
+    "express": "^5.2.1",
+    "localtunnel": "^2.0.2",
+    "lucide-react": "^1.23.0",
+    "oxlint": "^1.71.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "tunnelmole": "^2.4.0",
+    "vite": "^8.1.1"
+  }
+}
